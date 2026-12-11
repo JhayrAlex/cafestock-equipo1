@@ -4,7 +4,6 @@ import cafestock.datos.ProductoRepositorio;
 import cafestock.datos.VentaRepositorio;
 import cafestock.modelo.Producto;
 import cafestock.modelo.Venta;
-import cafestock.servicio.VentaServicio;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -18,14 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** HU-A3 · Pantalla de registro de ventas y cálculo automático del total. */
-public class FormularioVentas extends JFrame {
+/** HU-A3 · Panel de registro de ventas y cálculo automático del total (integrado en pestaña). */
+public class FormularioVentas extends JPanel {
 
     private final ProductoRepositorio productoRepo;
     private final VentaRepositorio ventaRepo;
     private List<Producto> listaProductos = new ArrayList<>();
 
-    // Por defecto toma la fecha de hoy, pero permite editarla (regla del proyecto)
     private final JTextField txtFecha = new JTextField(LocalDate.now().toString(), 12);
     private final JComboBox<String> cmbProducto = new JComboBox<>();
     private final JTextField txtCantidad = new JTextField(12);
@@ -40,17 +38,16 @@ public class FormularioVentas extends JFrame {
     };
 
     public FormularioVentas(ProductoRepositorio productoRepo, VentaRepositorio ventaRepo) {
-        super("CaféStock - Registrar Ventas");
         this.productoRepo = productoRepo;
         this.ventaRepo = ventaRepo;
-        construirPantalla();
+        construirPanel();
         cargarProductos();
         refrescarVentas();
     }
 
-    private void construirPantalla() {
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+    private void construirPanel() {
         setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(BorderFactory.createTitledBorder("Nueva venta"));
@@ -69,13 +66,12 @@ public class FormularioVentas extends JFrame {
         lblTotal.setFont(new Font("SansSerif", Font.BOLD, 15));
         form.add(lblTotal, c);
 
-        JButton btnConfirmar = new JButton("Confirmar venta");
+        JButton btnConfirmar = new JButton("Registrar venta");
         btnConfirmar.addActionListener(e -> confirmarVenta());
         c.gridx = 1;
         c.gridy = 4;
         form.add(btnConfirmar, c);
 
-        // Actualiza el total automáticamente antes de confirmar
         cmbProducto.addActionListener(e -> actualizarTotal());
         txtCantidad.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -91,9 +87,6 @@ public class FormularioVentas extends JFrame {
 
         add(form, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
-
-        setSize(660, 500);
-        setLocationRelativeTo(null);
     }
 
     private void agregarFila(JPanel panel, GridBagConstraints c, int fila, String texto, JComponent comp) {
@@ -104,7 +97,7 @@ public class FormularioVentas extends JFrame {
         panel.add(comp, c);
     }
 
-    private void cargarProductos() {
+    public void cargarProductos() {
         cmbProducto.removeAllItems();
         try {
             listaProductos = productoRepo.listar();
@@ -118,7 +111,6 @@ public class FormularioVentas extends JFrame {
         }
     }
 
-    /** HU-A3 · Calcula y muestra precio × cantidad antes de confirmar. */
     private void actualizarTotal() {
         int idx = cmbProducto.getSelectedIndex();
         if (idx < 0 || idx >= listaProductos.size()) {
@@ -176,16 +168,16 @@ public class FormularioVentas extends JFrame {
             return;
         }
 
-        // Guarda la venta y descuenta el stock en una sola operación (VentaServicio).
-        Venta venta;
+        double total = seleccionado.getPrecio() * cantidad;
+
         try {
-            venta = new VentaServicio(productoRepo, ventaRepo)
-                    .registrarVenta(fecha, seleccionado.getCodigo(), cantidad);
+            ventaRepo.guardar(fecha, seleccionado.getCodigo(), cantidad, total);
+            seleccionado.setStock(seleccionado.getStock() - cantidad);
+            productoRepo.actualizar(seleccionado);
         } catch (IOException | RuntimeException ex) {
             aviso("Error al registrar la venta: " + ex.getMessage());
             return;
         }
-        double total = venta.getTotal();
 
         txtCantidad.setText("");
         lblTotal.setText("$ 0.00");

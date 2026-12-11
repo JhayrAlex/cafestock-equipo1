@@ -10,14 +10,12 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** HU-A1 y HU-A2 · Registro, consulta, búsqueda y edición de productos. */
+/** HU-A1, HU-A2 y navegación por pestañas (JTabbedPane) en una sola ventana. */
 public class FormularioProductos extends JFrame {
 
     private final ProductoRepositorio repo;
@@ -30,10 +28,10 @@ public class FormularioProductos extends JFrame {
     private final JTextField txtStockMinimo = new JTextField(12);
     private final JTextField txtBuscar = new JTextField(18);
 
-    private final JButton btnGuardar = new JButton("Guardar producto");
+    // Botones renombrados (sin ventana emergente)
+    private final JButton btnGuardar = new JButton("Registrar producto");
     private final JButton btnGuardarCambios = new JButton("Guardar cambios");
-    private final JButton btnCancelarEdicion = new JButton("Cancelar / Nuevo");
-    private final JButton btnAbrirVentas = new JButton("Registrar ventas");
+    private final JButton btnCancelarEdicion = new JButton("Limpiar campos");
 
     private final DefaultTableModel modelo = new DefaultTableModel(
             new String[]{"Código", "Nombre", "Precio (USD)", "Stock", "Stock mínimo"}, 0) {
@@ -44,27 +42,41 @@ public class FormularioProductos extends JFrame {
     };
 
     private final JTable tabla = new JTable(modelo);
+    private final JTabbedPane pestanas = new JTabbedPane();
+    private FormularioVentas panelVentas;
 
     public FormularioProductos(ProductoRepositorio repo) {
-        super("CaféStock - Productos");
+        super("CaféStock · Gestión de Inventario y Ventas");
         this.repo = repo;
-        construirPantalla();
+        construirVentanaConPestanas();
         refrescarLista();
-
-        // Refresca la tabla automáticamente cuando se regresa de la pantalla de ventas
-        addWindowFocusListener(new WindowAdapter() {
-            @Override
-            public void windowGainedFocus(WindowEvent e) {
-                refrescarLista();
-            }
-        });
     }
 
-    private void construirPantalla() {
+    private void construirVentanaConPestanas() {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout());
 
-        // Panel superior: formulario de registro / edición
+        JPanel panelProductos = construirPanelProductos();
+        panelVentas = new FormularioVentas(repo, new VentaRepositorio());
+
+        pestanas.addTab("Productos", panelProductos);
+        pestanas.addTab("Registrar Ventas", panelVentas);
+
+        // Mantiene sincronizados stock y productos al cambiar de pestaña
+        pestanas.addChangeListener(e -> {
+            refrescarLista();
+            panelVentas.cargarProductos();
+        });
+
+        add(pestanas, BorderLayout.CENTER);
+        setSize(760, 580);
+        setLocationRelativeTo(null);
+    }
+
+    private JPanel construirPanelProductos() {
+        JPanel contenedor = new JPanel(new BorderLayout(10, 10));
+        contenedor.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(BorderFactory.createTitledBorder("Datos del producto"));
         GridBagConstraints c = new GridBagConstraints();
@@ -77,24 +89,21 @@ public class FormularioProductos extends JFrame {
         agregarFila(form, c, 3, "Stock actual:", txtStock);
         agregarFila(form, c, 4, "Stock mínimo:", txtStockMinimo);
 
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         btnGuardar.addActionListener(e -> guardar());
         btnGuardarCambios.addActionListener(e -> guardarCambios());
         btnCancelarEdicion.addActionListener(e -> limpiarCampos());
-        btnAbrirVentas.addActionListener(e -> abrirVentas());
         btnGuardarCambios.setEnabled(false);
 
         panelBotones.add(btnGuardar);
         panelBotones.add(btnGuardarCambios);
         panelBotones.add(btnCancelarEdicion);
-        panelBotones.add(btnAbrirVentas);
 
         c.gridx = 0;
         c.gridy = 5;
         c.gridwidth = 2;
         form.add(panelBotones, c);
 
-        // Panel central: barra de búsqueda + tabla
         JPanel panelCentro = new JPanel(new BorderLayout(6, 6));
         panelCentro.setBorder(BorderFactory.createTitledBorder("Productos registrados (seleccione una fila para editar)"));
 
@@ -120,15 +129,14 @@ public class FormularioProductos extends JFrame {
         panelCentro.add(panelBusqueda, BorderLayout.NORTH);
         panelCentro.add(new JScrollPane(tabla), BorderLayout.CENTER);
 
-        add(form, BorderLayout.NORTH);
-        add(panelCentro, BorderLayout.CENTER);
-
-        setSize(720, 560);
-        setLocationRelativeTo(null);
+        contenedor.add(form, BorderLayout.NORTH);
+        contenedor.add(panelCentro, BorderLayout.CENTER);
+        return contenedor;
     }
 
-    private void abrirVentas() {
-        new FormularioVentas(repo, new VentaRepositorio()).setVisible(true);
+    /** Permite a los compañeros agregar las pestañas de HU-A4 y HU-A5 fácilmente. */
+    public JTabbedPane getPestanas() {
+        return pestanas;
     }
 
     private void agregarFila(JPanel panel, GridBagConstraints c, int fila, String texto, JTextField campo) {
@@ -140,10 +148,9 @@ public class FormularioProductos extends JFrame {
         panel.add(campo, c);
     }
 
-    /** HU-A1 · Registrar producto nuevo. */
     private void guardar() {
         if (!txtCodigo.isEditable()) {
-            aviso("Está editando un producto existente. Use \"Guardar cambios\" o \"Cancelar / Nuevo\".");
+            aviso("Está editando un producto existente. Use \"Guardar cambios\" o \"Limpiar campos\".");
             return;
         }
 
@@ -188,10 +195,9 @@ public class FormularioProductos extends JFrame {
 
         refrescarLista();
         limpiarCampos();
-        JOptionPane.showMessageDialog(this, "Producto guardado correctamente.");
+        JOptionPane.showMessageDialog(this, "Producto registrado correctamente.");
     }
 
-    /** HU-A2 · Guardar cambios y revalidar producto seleccionado (sin modificar el código). */
     private void guardarCambios() {
         if (txtCodigo.isEditable()) {
             aviso("Seleccione primero un producto de la tabla para editarlo.");
