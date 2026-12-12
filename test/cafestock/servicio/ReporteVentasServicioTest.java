@@ -43,4 +43,19 @@ class ReporteVentasServicioTest {
                 LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 1)));
     }
+
+    @Test
+    void totalCeroYMensajeCuandoNoHayVentasEnElPeriodo() {
+        ReporteVentasServicio servicio = new ReporteVentasServicio();
+        List<Venta> ventas = Arrays.asList(
+                new Venta(1, LocalDate.of(2026, 12, 1), "CAF-01", 2, 3.00),
+                new Venta(2, LocalDate.of(2026, 12, 3), "CAF-02", 2, 5.00)
+        );
+
+        LocalDate inicio = LocalDate.of(2026, 12, 15);
+        LocalDate fin = LocalDate.of(2026, 12, 20);
+
+        assertEquals(0.00, servicio.calcularTotalVentas(ventas, inicio, fin), 0.001);
+        assertEquals("No hay ventas en ese período", servicio.obtenerMensajeSinVentas(ventas, inicio, fin));
+    }
 }
