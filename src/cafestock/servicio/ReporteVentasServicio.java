@@ -32,4 +32,14 @@ public class ReporteVentasServicio {
         }
         return null;
     }
+
+    public String obtenerMensajeSinVentas(List<Venta> ventas, LocalDate fechaInicial, LocalDate fechaFinal) {
+        for (Venta v : ventas) {
+            LocalDate fecha = v.getFecha();
+            if (!fecha.isBefore(fechaInicial) && !fecha.isAfter(fechaFinal)) {
+                return null;
+            }
+        }
+        return "No hay ventas en ese período";
+    }
 }
