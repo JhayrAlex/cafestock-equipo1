@@ -83,4 +83,6 @@ public class ReporteVentasServicio {
     private boolean estaDentroDelRango(LocalDate fecha, LocalDate fechaInicial, LocalDate fechaFinal) {
         return fecha != null && !fecha.isBefore(fechaInicial) && !fecha.isAfter(fechaFinal);
     }
+    
+    //Hola Mundo
 }
