@@ -48,4 +48,16 @@ class ReporteVentasTop5Test {
                 new ArrayList<>(top.keySet()));
         assertEquals(8, top.get("Jugo"));
     }
+
+    @Test
+    void muestraSoloLosProductosVendidosCuandoSonMenosDeCinco() {
+        List<Venta> ventas = List.of(
+                venta(1, "2026-12-01", "BEB-01", 4),
+                venta(2, "2026-12-02", "CAF-01", 9),
+                venta(3, "2026-12-03", "POS-01", 4));
+
+        Map<String, Integer> top = servicio.top5(ventas, NOMBRES, INICIO, FIN);
+
+        assertEquals(List.of("Cafe", "Brownie", "Jugo"), new ArrayList<>(top.keySet()));
+    }
 }
