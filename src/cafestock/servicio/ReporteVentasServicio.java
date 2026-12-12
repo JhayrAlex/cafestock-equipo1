@@ -3,7 +3,9 @@ package cafestock.servicio;
 import cafestock.modelo.Venta;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** HU-A4 · Lógica de negocio para el reporte de ventas por rango de fechas. */
 public class ReporteVentasServicio {
@@ -17,5 +19,10 @@ public class ReporteVentasServicio {
             }
         }
         return total;
+    }
+
+    public Map<String, Integer> top5(List<Venta> ventas, Map<String, String> nombresPorCodigo,
+                                     LocalDate inicio, LocalDate fin) {
+        return new LinkedHashMap<>();
     }
 }
