@@ -21,7 +21,33 @@ public class ReporteVentasServicio {
 
     public Map<String, Integer> top5(List<Venta> ventas, Map<String, String> nombresPorCodigo,
             LocalDate inicio, LocalDate fin) {
-        return new LinkedHashMap<>();
+        Map<String, Integer> unidadesPorProducto = new LinkedHashMap<>();
+        for (Venta venta : filtrarVentasEnRango(ventas, inicio, fin)) {
+            String codigo = venta.getCodigoProducto();
+            String nombre = (nombresPorCodigo != null && nombresPorCodigo.containsKey(codigo))
+                    ? nombresPorCodigo.get(codigo)
+                    : codigo;
+            unidadesPorProducto.put(nombre, unidadesPorProducto.getOrDefault(nombre, 0) + venta.getCantidad());
+        }
+
+        List<String> productosOrdenados = new ArrayList<>(unidadesPorProducto.keySet());
+        productosOrdenados.sort((nombreA, nombreB) -> {
+            int comparacionUnidades = Integer.compare(
+                    unidadesPorProducto.get(nombreB),
+                    unidadesPorProducto.get(nombreA));
+            if (comparacionUnidades != 0) {
+                return comparacionUnidades;
+            }
+            return nombreA.compareTo(nombreB);
+        });
+
+        Map<String, Integer> resultado = new LinkedHashMap<>();
+        int limite = Math.min(5, productosOrdenados.size());
+        for (int i = 0; i < limite; i++) {
+            String nombre = productosOrdenados.get(i);
+            resultado.put(nombre, unidadesPorProducto.get(nombre));
+        }
+        return resultado;
     }
 
     public String validarRangoFechas(LocalDate fechaInicial, LocalDate fechaFinal) {
