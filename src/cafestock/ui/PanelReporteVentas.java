@@ -1,12 +1,28 @@
 package cafestock.ui;
 
+import cafestock.datos.ProductoRepositorio;
+import cafestock.datos.VentaRepositorio;
+import cafestock.modelo.Producto;
+import cafestock.modelo.Venta;
+import cafestock.servicio.ReporteVentasServicio;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-/** HU-A4 · Panel de Reporte de ventas (solo componentes visuales, integrado en pestaña). */
+/** HU-A4 · Panel de Reporte de ventas conectado a ReporteVentasServicio (integrado en pestaña). */
 public class PanelReporteVentas extends JPanel {
+
+    private final ProductoRepositorio productoRepo;
+    private final VentaRepositorio ventaRepo;
+    private final ReporteVentasServicio servicio = new ReporteVentasServicio();
 
     private final JTextField txtFechaInicial = new JTextField(LocalDate.now().withDayOfMonth(1).toString(), 10);
     private final JTextField txtFechaFinal = new JTextField(LocalDate.now().toString(), 10);
@@ -22,8 +38,11 @@ public class PanelReporteVentas extends JPanel {
         }
     };
 
-    public PanelReporteVentas() {
+    public PanelReporteVentas(ProductoRepositorio productoRepo, VentaRepositorio ventaRepo) {
+        this.productoRepo = productoRepo;
+        this.ventaRepo = ventaRepo;
         construirPanel();
+        btnGenerar.addActionListener(e -> generarReporte());
     }
 
     private void construirPanel() {
@@ -71,5 +90,65 @@ public class PanelReporteVentas extends JPanel {
 
         add(norte, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
+    }
+
+    private void generarReporte() {
+        limpiarResultados();
+
+        LocalDate inicial;
+        LocalDate fin;
+        try {
+            inicial = parsearFecha(txtFechaInicial.getText());
+            fin = parsearFecha(txtFechaFinal.getText());
+        } catch (DateTimeParseException ex) {
+            lblAlerta.setText("Formato de fecha inválido. Use AAAA-MM-DD.");
+            return;
+        }
+
+        String errorRango = servicio.validarRangoFechas(inicial, fin);
+        if (errorRango != null) {
+            lblAlerta.setText(errorRango);
+            return;
+        }
+
+        List<Venta> ventas;
+        Map<String, String> nombresPorCodigo = new HashMap<>();
+        try {
+            ventas = ventaRepo.listar();
+            for (Producto p : productoRepo.listar()) {
+                nombresPorCodigo.put(p.getCodigo(), p.getNombre());
+            }
+        } catch (IOException | RuntimeException ex) {
+            lblAlerta.setText("No se pudieron cargar los datos: " + ex.getMessage());
+            return;
+        }
+
+        String mensajeSinVentas = servicio.obtenerMensajeSinVentas(ventas, inicial, fin);
+        if (mensajeSinVentas != null) {
+            lblAlerta.setText(mensajeSinVentas);
+            return;
+        }
+
+        double total = servicio.calcularTotalVentas(ventas, inicial, fin);
+        lblTotal.setText(String.format(Locale.US, "$ %.2f", total));
+
+        int puesto = 1;
+        for (Map.Entry<String, Integer> fila : servicio.top5(ventas, nombresPorCodigo, inicial, fin).entrySet()) {
+            modeloTop5.addRow(new Object[]{puesto++, fila.getKey(), fila.getValue()});
+        }
+    }
+
+    private LocalDate parsearFecha(String texto) {
+        String limpio = texto == null ? "" : texto.trim();
+        if (limpio.isEmpty()) {
+            return null; // el servicio responde "fechas obligatorias"
+        }
+        return LocalDate.parse(limpio);
+    }
+
+    private void limpiarResultados() {
+        lblAlerta.setText(" ");
+        lblTotal.setText("$ 0.00");
+        modeloTop5.setRowCount(0);
     }
 }

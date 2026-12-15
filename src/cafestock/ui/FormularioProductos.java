@@ -61,9 +61,9 @@ public class FormularioProductos extends JFrame {
 
         pestanas.addTab("Productos", panelProductos);
         pestanas.addTab("Registrar Ventas", panelVentas);
-        
-        pestanas.addTab("Reporte de ventas", new PanelReporteVentas());
 
+        pestanas.addTab("Reporte de ventas", new PanelReporteVentas(repo, new VentaRepositorio()));
+        
         // Mantiene sincronizados stock y productos al cambiar de pestaña
         pestanas.addChangeListener(e -> {
             refrescarLista();
