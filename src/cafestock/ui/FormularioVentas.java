@@ -190,11 +190,12 @@ public class FormularioVentas extends JPanel {
         modeloVentas.setRowCount(0);
         try {
             List<Venta> ventas = new ArrayList<>(ventaRepo.listar());
-            // Ordena cronológicamente de la fecha más antigua a la más reciente
-            ventas.sort(java.util.Comparator.comparing(cafestock.modelo.Venta::getFecha));
+            ventas.sort(java.util.Comparator.comparing(Venta::getFecha)
+                    .thenComparingInt(Venta::getNumero));
+            int numeroFila = 1;
             for (Venta v : ventas) {
                 modeloVentas.addRow(new Object[]{
-                        v.getNumero(),
+                        numeroFila++,
                         v.getFecha(),
                         v.getCodigoProducto(),
                         v.getCantidad(),
