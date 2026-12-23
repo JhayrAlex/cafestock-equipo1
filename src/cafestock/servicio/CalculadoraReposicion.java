@@ -9,6 +9,6 @@ public class CalculadoraReposicion {
     }
 
     public int unidadesAPedir(int vendidasEn7Dias, int diasHastaPedido, int stock) {
-        return (int) (vendidasEn7Dias / 7.0 * diasHastaPedido - stock);
+        return Math.max(0, (int) (vendidasEn7Dias / 7.0 * diasHastaPedido - stock));
     }
 }
