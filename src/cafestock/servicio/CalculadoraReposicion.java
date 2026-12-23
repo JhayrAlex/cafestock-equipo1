@@ -15,7 +15,7 @@ public class CalculadoraReposicion {
     }
 
     public int unidadesAPedir(int vendidasEn7Dias, int diasHastaPedido, int stock) {
-        return Math.max(0, (int) (vendidasEn7Dias / 7.0 * diasHastaPedido - stock));
+        return Math.max(0, (int) Math.ceil(vendidasEn7Dias / 7.0 * diasHastaPedido - stock));
     }
 
     public int unidadesVendidasUltimos7Dias(List<Venta> ventas, String codigoProducto, LocalDate hoy) {
