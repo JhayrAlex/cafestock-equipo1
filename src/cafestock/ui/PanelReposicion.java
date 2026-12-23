@@ -90,7 +90,7 @@ public class PanelReposicion extends JPanel {
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
+    //YA QUIERO DORMIR, MALDITA DEYSI
     private void advertir(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Dato no válido", JOptionPane.WARNING_MESSAGE);
     }
